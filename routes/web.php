@@ -2,33 +2,35 @@
 
 declare(strict_types=1);
 
-use Crm\Controllers\ClientController;
-use Crm\Controllers\DashboardController;
-use Crm\Controllers\DealController;
-use Crm\Controllers\PluginController;
+use Illuminate\Support\Facades\Route;
 
-$dashboard = new DashboardController($app);
-$clients = new ClientController($app);
-$deals = new DealController($app);
-$plugins = new PluginController($app);
+/*
+|--------------------------------------------------------------------------
+| Legacy URL compatibility
+|--------------------------------------------------------------------------
+|
+| The panel now lives at the root of the domain, so its routes own /cases,
+| /customers, /contacts, /users, /plugins and /activity. Only the old /deals
+| addresses, the former /clients addresses and the previous /admin prefix
+| need redirects.
+|
+*/
 
-$app->router->get('/', [$dashboard, 'index']);
+Route::redirect('/deals', '/cases');
+Route::redirect('/deals/create', '/cases/create');
+Route::get('/deals/{id}', fn (string $id) => redirect('/cases/'.$id));
+Route::get('/deals/{id}/edit', fn (string $id) => redirect('/cases/'.$id.'/edit'));
 
-$app->router->get('/clients', [$clients, 'index']);
-$app->router->get('/clients/create', [$clients, 'create']);
-$app->router->post('/clients', [$clients, 'store']);
-$app->router->get('/clients/{id}', [$clients, 'show']);
-$app->router->get('/clients/{id}/edit', [$clients, 'edit']);
-$app->router->post('/clients/{id}/update', [$clients, 'update']);
-$app->router->post('/clients/{id}/delete', [$clients, 'delete']);
+Route::redirect('/clients', '/customers', 301);
+Route::redirect('/clients/create', '/customers/create', 301);
+Route::get('/clients/{id}', fn (string $id) => redirect('/customers/'.$id, 301))->whereNumber('id');
+Route::get('/clients/{id}/edit', fn (string $id) => redirect('/customers/'.$id.'/edit', 301))->whereNumber('id');
 
-$app->router->get('/deals', [$deals, 'index']);
-$app->router->get('/deals/create', [$deals, 'create']);
-$app->router->post('/deals', [$deals, 'store']);
-$app->router->get('/deals/{id}/edit', [$deals, 'edit']);
-$app->router->post('/deals/{id}/update', [$deals, 'update']);
-$app->router->post('/deals/{id}/stage', [$deals, 'updateStage']);
-$app->router->post('/deals/{id}/delete', [$deals, 'delete']);
+Route::redirect('/users', '/settings/users');
+Route::redirect('/users/create', '/settings/users/create');
+Route::get('/users/{id}', fn (string $id) => redirect('/settings/users/'.$id.'/edit'));
+Route::redirect('/plugins', '/settings/plugins');
+Route::redirect('/activity', '/settings/activity');
 
-$app->router->get('/plugins', [$plugins, 'index']);
-$app->router->post('/plugins/toggle', [$plugins, 'toggle']);
+Route::redirect('/admin', '/');
+Route::get('/admin/{any}', fn (string $any) => redirect('/'.$any))->where('any', '.*');
